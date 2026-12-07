@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/safari"
 APP_NAME="Azure DevOps Auto Theme"
-BUNDLE_ID="com.sageex.azure-devops-auto-theme"
+BUNDLE_ID="com.sageex.Azure-DevOps-Auto-Theme"
 
 if ! command -v xcrun >/dev/null 2>&1 || ! xcrun --find safari-web-extension-converter >/dev/null 2>&1; then
   echo "Error: Xcode and safari-web-extension-converter are required to build the Safari extension." >&2
