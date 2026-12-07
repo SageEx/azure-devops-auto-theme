@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure DevOps Auto Theme</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-row">
+        <h1>ADO Auto Theme</h1>
+        <span id="osBadge" class="badge">System: ...</span>
+      </div>
+      <p class="subtitle">Syncs Azure DevOps theme with OS appearance</p>
+    </header>
+
+    <section class="card">
+      <label class="toggle-row" for="enabledToggle">
+        <span>Auto-sync theme</span>
+        <input type="checkbox" id="enabledToggle" />
+      </label>
+    </section>
+
+    <section class="card fields">
+      <div class="field">
+        <label for="lightTheme">Light mode theme</label>
+        <select id="lightTheme">
+          <option value="ms.vss-web.vsts-theme">Light (Default)</option>
+          <option value="ms.vss-web.vsts-theme-hc-light">High Contrast Light</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="darkTheme">Dark mode theme</label>
+        <select id="darkTheme">
+          <option value="ms.vss-web.vsts-theme-dark">Dark (Default)</option>
+          <option value="ms.vss-web.vsts-theme-hc-dark">High Contrast Dark</option>
+        </select>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div id="statusText" class="status">Checking active tab...</div>
+      <button id="syncBtn" class="btn" type="button">Sync Now</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
