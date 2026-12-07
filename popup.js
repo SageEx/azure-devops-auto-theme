@@ -1,3 +1,5 @@
+const ext = globalThis.browser || globalThis.chrome;
+
 const DEFAULT_SETTINGS = {
   enabled: true,
   lightThemeId: "ms.vss-web.vsts-theme",
@@ -29,7 +31,7 @@ function labelForTheme(id) {
 }
 
 async function getActiveTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
   return tab || null;
 }
 
@@ -42,7 +44,7 @@ async function refreshTabStatus() {
   }
 
   try {
-    const res = await chrome.tabs.sendMessage(tab.id, { type: "GET_STATUS" });
+    const res = await ext.tabs.sendMessage(tab.id, { type: "GET_STATUS" });
     if (res && res.isAdoPage) {
       statusText.textContent = `ADO: ${labelForTheme(res.currentThemeId)}`;
       syncBtn.disabled = false;
@@ -56,15 +58,38 @@ async function refreshTabStatus() {
   }
 }
 
+async function loadSettings() {
+  try {
+    if (ext.storage.sync) {
+      return await ext.storage.sync.get(DEFAULT_SETTINGS);
+    }
+  } catch {
+    // Fall back to local storage (e.g. Safari without iCloud sync)
+  }
+  try {
+    return await ext.storage.local.get(DEFAULT_SETTINGS);
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
 async function saveSetting(partial) {
-  await chrome.storage.sync.set(partial);
+  try {
+    if (ext.storage.sync) {
+      await ext.storage.sync.set(partial);
+      return;
+    }
+  } catch {
+    // Fall back to local storage
+  }
+  await ext.storage.local.set(partial);
 }
 
 async function init() {
   updateOsBadge();
   mediaQuery.addEventListener("change", updateOsBadge);
 
-  const stored = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+  const stored = await loadSettings();
   enabledToggle.checked = Boolean(stored.enabled);
   lightThemeSelect.value = stored.lightThemeId;
   darkThemeSelect.value = stored.darkThemeId;
@@ -87,7 +112,7 @@ async function init() {
     syncBtn.disabled = true;
     statusText.textContent = "Syncing...";
     try {
-      const res = await chrome.tabs.sendMessage(tab.id, { type: "SYNC_NOW" });
+      const res = await ext.tabs.sendMessage(tab.id, { type: "SYNC_NOW" });
       if (res && res.currentThemeId) {
         statusText.textContent = `ADO: ${labelForTheme(res.currentThemeId)}`;
       } else {

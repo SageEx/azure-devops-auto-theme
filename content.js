@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  const ext = globalThis.browser || globalThis.chrome;
+
   const DEFAULT_SETTINGS = {
     enabled: true,
     lightThemeId: "ms.vss-web.vsts-theme",
@@ -115,7 +117,7 @@
 
   async function getCachedThemeVars(themeId) {
     try {
-      const stored = await chrome.storage.local.get(CACHE_KEY);
+      const stored = await ext.storage.local.get(CACHE_KEY);
       const cache = stored[CACHE_KEY] || {};
       return cache[themeId] || null;
     } catch {
@@ -126,10 +128,10 @@
   async function cacheThemeVars(themeId, vars) {
     if (!themeId || !vars || Object.keys(vars).length < 20) return;
     try {
-      const stored = await chrome.storage.local.get(CACHE_KEY);
+      const stored = await ext.storage.local.get(CACHE_KEY);
       const cache = stored[CACHE_KEY] || {};
       cache[themeId] = vars;
-      await chrome.storage.local.set({ [CACHE_KEY]: cache });
+      await ext.storage.local.set({ [CACHE_KEY]: cache });
     } catch {
       // Ignore storage quota or context-invalidated errors
     }
@@ -150,7 +152,7 @@
 
     // Deduplicate PATCH requests across multiple open ADO tabs
     try {
-      const stored = await chrome.storage.local.get(LAST_PATCH_KEY);
+      const stored = await ext.storage.local.get(LAST_PATCH_KEY);
       const last = stored[LAST_PATCH_KEY];
       if (
         last &&
@@ -160,7 +162,7 @@
       ) {
         return;
       }
-      await chrome.storage.local.set({
+      await ext.storage.local.set({
         [LAST_PATCH_KEY]: { hostPath, themeId, at: Date.now() },
       });
     } catch {
@@ -303,7 +305,7 @@
       applyThemeToDom(desiredThemeId, null);
       return { status: "applied-partial", themeId: desiredThemeId };
     } catch (err) {
-      console.warn("[ADO Auto Dark]", err);
+      console.warn("[Azure DevOps Auto Theme]", err);
       return { status: "error", message: String(err) };
     } finally {
       syncInProgress = false;
@@ -312,7 +314,16 @@
 
   async function loadSettings() {
     try {
-      const stored = await chrome.storage.sync.get(DEFAULT_SETTINGS);
+      if (ext.storage.sync) {
+        const stored = await ext.storage.sync.get(DEFAULT_SETTINGS);
+        settings = { ...DEFAULT_SETTINGS, ...stored };
+        return;
+      }
+    } catch {
+      // Fall back to local storage (e.g. Safari without iCloud sync)
+    }
+    try {
+      const stored = await ext.storage.local.get(DEFAULT_SETTINGS);
       settings = { ...DEFAULT_SETTINGS, ...stored };
     } catch {
       settings = { ...DEFAULT_SETTINGS };
@@ -340,8 +351,8 @@
     });
 
     // React to settings changes from the extension popup
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== "sync") return;
+    ext.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "sync" && areaName !== "local") return;
       let changed = false;
       for (const key of Object.keys(DEFAULT_SETTINGS)) {
         if (changes[key]) {
@@ -355,7 +366,7 @@
     });
 
     // Respond to popup status queries and "Sync Now" clicks
-    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    ext.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       if (!msg || typeof msg !== "object") return false;
 
       if (msg.type === "GET_STATUS") {

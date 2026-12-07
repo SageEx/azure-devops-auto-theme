@@ -27,6 +27,18 @@ A standalone Manifest V3 browser extension that automatically switches Azure Dev
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on...** and select `manifest.json` from this folder.
 
+### Safari (macOS)
+
+Requires macOS with Xcode installed.
+
+1. Generate the Safari Web Extension Xcode project:
+   ```bash
+   ./scripts/build-safari.sh --open
+   ```
+2. In Xcode, press **Run (⌘R)** to build and launch the wrapper app (if running unsigned, enable **Safari → Settings → Developer → Allow unsigned extensions**).
+3. Open **Safari → Settings → Extensions**, enable **Azure DevOps Auto Theme**, and grant access to `dev.azure.com` and `visualstudio.com`.
+4. Open or refresh any Azure DevOps tab.
+
 ## Testing
 
 1. Open an Azure DevOps page (`https://dev.azure.com/...`).
